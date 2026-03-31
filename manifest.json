@@ -1,0 +1,17 @@
+{
+  "name": "Climora Weather",
+  "short_name": "Climora",
+  "description": "Beautiful real-time weather forecasts by Shankhadip Das",
+  "start_url": ".",
+  "display": "standalone",
+  "background_color": "#030a1a",
+  "theme_color": "#4facfe",
+  "icons": [
+    {
+      "src": "logo.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    }
+  ]
+}

@@ -1,0 +1,188 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <meta name="theme-color" content="#4facfe"/>
+  <meta name="description" content="Climora — Beautiful real-time weather forecasts with hourly updates, UV index, humidity and more"/>
+
+  <title>Personal Weather Application</title>
+
+  <!-- Favicon -->
+  <link rel="icon" type="image/png" href="logo.png"/>
+  <link rel="apple-touch-icon" href="logo.png"/>
+  <link rel="manifest" href="manifest.json"/>
+
+  <!-- Google Fonts -->
+  <link rel="preconnect" href="https://fonts.googleapis.com"/>
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin/>
+  <link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;500;600;700;800&family=DM+Sans:ital,opsz,wght@0,9..40,300;0,9..40,400;0,9..40,500;1,9..40,400&display=swap" rel="stylesheet"/>
+
+  <!-- Chart.js -->
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+
+  <link rel="stylesheet" href="style.css"/>
+</head>
+<body>
+
+  <!-- Dynamic sky -->
+  <div id="skyGradient"></div>
+
+  <!-- Stars -->
+  <div id="starfield"></div>
+
+  <!-- Weather particle canvas -->
+  <canvas id="weatherCanvas"></canvas>
+
+  <!-- Toast notifications -->
+  <div class="toast-container" id="toast-container"></div>
+
+  <!-- ===== APP ===== -->
+  <div class="app">
+
+    <!-- HEADER -->
+    <header class="header">
+      <div class="logo">
+        <img src="logo.png" alt="Climora" class="logo-img"/>
+        <div class="logo-text">Climora</div>
+      </div>
+      <div class="header-time">
+        <div id="clock">--:--:--</div>
+        <div id="date-display">Loading date...</div>
+      </div>
+    </header>
+
+    <!-- SEARCH -->
+    <div class="search-wrapper">
+      <div class="search-bar">
+        <span class="search-icon">🔍</span>
+        <input
+          type="text"
+          id="cityInput"
+          placeholder="Search any city in the world..."
+          autocomplete="off"
+          spellcheck="false"
+        />
+        <button id="locate-btn" class="locate-btn" title="Use my location">📍</button>
+        <button onclick="searchCity()">Search</button>
+      </div>
+    </div>
+
+    <!-- MAIN GRID -->
+    <div class="grid">
+
+      <!-- LEFT: Main weather card -->
+      <div class="main-card" id="main-card">
+        <div id="main-weather">
+          <div class="loading-state">
+            <div class="loading-spinner"></div>
+            <div>Detecting your location...</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- RIGHT COLUMN -->
+      <div class="right-col">
+
+        <!-- Temperature Chart -->
+        <div class="chart-card">
+          <div class="chart-header">
+            <div class="card-title">Forecast Trends</div>
+            <div class="chart-tabs">
+              <button class="chart-tab active" data-type="temp">Temp</button>
+              <button class="chart-tab" data-type="precip">Rain</button>
+              <button class="chart-tab" data-type="uv">UV</button>
+            </div>
+          </div>
+          <div class="chart-container">
+            <canvas id="chart"></canvas>
+          </div>
+        </div>
+
+        <!-- Mini Cards (2x2 grid) -->
+        <div class="mini-cards" id="mini-cards-area">
+          <div class="mini-card">
+            <span class="mini-card-icon">☀️</span>
+            <div class="mini-card-label">UV Index</div>
+            <div class="mini-card-value">--</div>
+            <div class="bar-track"><div class="bar-fill" style="width:0%"></div></div>
+          </div>
+          <div class="mini-card">
+            <span class="mini-card-icon">🌬️</span>
+            <div class="mini-card-label">Wind</div>
+            <div class="mini-card-value">--</div>
+            <div class="bar-track"><div class="bar-fill" style="width:0%;background:linear-gradient(90deg,#4facfe,#00f2fe)"></div></div>
+          </div>
+          <div class="mini-card">
+            <span class="mini-card-icon">💧</span>
+            <div class="mini-card-label">Humidity</div>
+            <div class="mini-card-value">--</div>
+            <div class="bar-track"><div class="bar-fill" style="width:0%;background:linear-gradient(90deg,#00b4d8,#90e0ef)"></div></div>
+          </div>
+          <div class="mini-card">
+            <span class="mini-card-icon">🌡️</span>
+            <div class="mini-card-label">Feels Like</div>
+            <div class="mini-card-value">--</div>
+            <div class="bar-track"><div class="bar-fill" style="width:0%;background:linear-gradient(90deg,#f7b733,#fc4a1a)"></div></div>
+          </div>
+        </div>
+
+        <!-- Sun Arc Card -->
+        <div class="sun-card" id="sun-card" style="display:none">
+          <div class="card-title">Sunrise &amp; Sunset</div>
+          <div class="sun-row">
+            <div class="sun-item">
+              <span class="sun-icon">🌅</span>
+              <span class="sun-label">Sunrise</span>
+              <span class="sun-time" id="sunrise-time">--:--</span>
+            </div>
+            <div class="sun-arc-wrap">
+              <svg id="sun-arc-svg" width="100%" height="50" viewBox="0 0 120 50" overflow="visible">
+                <path id="arc-path"
+                  d="M 2 55 A 58 55 0 0 1 118 55"
+                  fill="none"
+                  stroke="rgba(255,255,255,0.07)"
+                  stroke-width="2"
+                />
+                <path id="arc-fill"
+                  d="M 2 55 A 58 55 0 0 1 118 55"
+                  fill="none"
+                  stroke="url(#sunGrad)"
+                  stroke-width="2.5"
+                  stroke-linecap="round"
+                  style="transition: stroke-dashoffset 1.2s cubic-bezier(.16,1,.3,1)"
+                />
+                <defs>
+                  <linearGradient id="sunGrad" x1="0%" y1="0%" x2="100%" y2="0%">
+                    <stop offset="0%" stop-color="#f7b733"/>
+                    <stop offset="100%" stop-color="#fc4a1a"/>
+                  </linearGradient>
+                </defs>
+                <circle id="sun-dot" cx="2" cy="55" r="5" fill="#f7b733"
+                  style="filter:drop-shadow(0 0 6px rgba(247,183,51,0.8))"
+                />
+              </svg>
+            </div>
+            <div class="sun-item">
+              <span class="sun-icon">🌇</span>
+              <span class="sun-label">Sunset</span>
+              <span class="sun-time" id="sunset-time">--:--</span>
+            </div>
+          </div>
+        </div>
+
+      </div>
+    </div>
+
+  </div>
+
+  <!-- FOOTER -->
+  <footer class="app-footer">
+    <span>© <span id="copy-year"></span> Climora · All rights reserved</span>
+    <span class="footer-dot">·</span>
+    <span>Made with <span class="heart">♥</span> by <strong>Shankhadip Das</strong></span>
+  </footer>
+
+  <script src="script.js"></script>
+</body>
+</html>
